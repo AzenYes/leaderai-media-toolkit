@@ -17,7 +17,7 @@
 python <skill>/scripts/bgm.py --install <配套包.zip 或文件夹>
 ```
 
-会装到 `~/.claude/skill-data/Lead-知识讲解动画/music/`（skill 升级时不会丢）。也可以手动把 mp3 和 beats.json 放进本目录。
+会装到 `~/.claude/skill-data/lead-knowledge-animation/music/`（旧位置 `Lead-知识讲解动画/music/` 仍会被识别）（skill 升级时不会丢）。也可以手动把 mp3 和 beats.json 放进本目录。
 
 ## 曲子信息（装好后）
 
