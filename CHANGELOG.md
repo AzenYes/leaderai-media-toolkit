@@ -2,6 +2,19 @@
 
 工具包按 Git 标签和 GitHub Release 发布；各 skill 的版本分别记录在其 `SKILL.md` 的 `metadata.version` 中。仅修改工具包文档时，不必同步提升所有 skill 的版本。
 
+## v1.7.2 — 2026-11-30
+
+四个 skill 的 `name` 改为目录 slug（`lead-media-script`、`lead-media-edit`、`lead-knowledge-animation`、`leaderai-toolkit-update`），`description` 开头补上原中文名。各 skill 的 `metadata.version` 无变化：「Lead-自媒体口播文案」**1.2.0**、「Lead-自媒体口播剪辑」**1.2.2**、「Lead-知识讲解动画」**1.2.0**、「LeaderAI自媒体工具包一键更新」**1.0.0**。
+
+- `name` 改用目录 slug：DSH 等按通用语法（仅小写字母、数字、连字符）校验 `name` 的宿主，会直接忽略中文或大写名称的 skill，导致无法加载。中文展示名仍保留在 `metadata.display-name`、`agents/openai.yaml` 和正文标题。感谢 shaoqing404 的 PR #1 提出并验证了这个问题。
+- `description` 开头补上「中文名：」，在技能菜单里仍能看到原来的中文名；触发词不变，自然语言触发不受影响。
+- 调用名变化：手动调用从中文名改为英文名，例如 `/Lead-自媒体口播文案` 变为 `/lead-media-script`。目录结构、安装路径和插件清单不变。
+- 「Lead-知识讲解动画」的用户数据目录改为 `~/.claude/skill-data/lead-knowledge-animation/`：`bgm.py`、`fonts.py` 优先查找新路径，**旧路径 `Lead-知识讲解动画/` 保留为查找回退**，已下载的音乐和字体不会丢；新的下载和安装默认写入新路径。
+- `CONTRIBUTING.md` 的命名规则与示例同步为「`name` 用目录 slug，中文展示名放 `metadata.display-name`」。
+- 插件清单与市场清单版本升至 1.7.2。
+
+验证：`bgm.py`、`fonts.py` 通过语法检查，加载后查找顺序为环境变量、新路径、旧路径、skill 内目录；4 个 `SKILL.md` 的 `name` 与所在目录名一致。未在 DSH 中实际加载验证，该结论引用自 PR #1 作者的复现记录。
+
 ## v1.7.1 — 2026-11-06
 
 「Lead-自媒体口播文案」**1.2.0**：交付文件的保存位置改为按情境判断，不再固定新建 `口播文案输出/YYYYMMDD 主题/`。「Lead-自媒体口播剪辑」**1.2.2**、「Lead-知识讲解动画」**1.2.0**、「LeaderAI自媒体工具包一键更新」**1.0.0** 无变化。
