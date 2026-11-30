@@ -14,7 +14,7 @@
   python fonts.py film/ --extra "0123456789:%+-.,·×"   # 运行时才生成的字（数字滚动等）
 
 下载到 skill 内部的 <skill>/assets/fonts/（已被 .gitignore 忽略，不进 git）。skill 升级覆盖后字体没了也没关系：下次使用会自动重新下载。
-查找顺序：环境变量 LEAD_FONT_DIR → <skill>/assets/fonts/ → ~/.claude/skill-data/Lead-知识讲解动画/fonts/（旧版下载位置，兼容）
+查找顺序：环境变量 LEAD_FONT_DIR → <skill>/assets/fonts/ → ~/.claude/skill-data/lead-knowledge-animation/fonts/ → ~/.claude/skill-data/Lead-知识讲解动画/fonts/（旧版下载位置，兼容）
 
 为什么必须子集化：完整的中文 CFF/OTF 字体在 Chromium 中会触发
 `OTS parsing error: CFF : Failed validating CharStrings INDEX`，页面静默回退到系统字体。
@@ -31,7 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.abspath(os.path.join(HERE, '..'))
 MANIFEST = os.path.join(SKILL, 'assets', 'fonts', 'fonts.json')
 FONT_DIR = os.path.join(SKILL, 'assets', 'fonts')   # 下载 / 安装目标
-LEGACY_DIR = os.path.join(os.path.expanduser('~'), '.claude', 'skill-data', 'Lead-知识讲解动画', 'fonts')
+LEGACY_DIR = os.path.join(os.path.expanduser('~'), '.claude', 'skill-data', 'lead-knowledge-animation', 'fonts')
+LEGACY_DIR_OLD = os.path.join(os.path.expanduser('~'), '.claude', 'skill-data', 'Lead-知识讲解动画', 'fonts')  # 更早的旧名，兼容
 BASE = ''.join(chr(c) for c in range(0x20, 0x7f)) + '，。、：；！？「」『』（）《》〈〉【】—…·～“”‘’％＋－×÷→←↑↓●○■□▲△★☆✓✗'
 
 def manifest():
@@ -40,7 +41,7 @@ def manifest():
 def dirs():
     d = []
     if os.environ.get('LEAD_FONT_DIR'): d.append(os.environ['LEAD_FONT_DIR'])
-    return d + [FONT_DIR, LEGACY_DIR]
+    return d + [FONT_DIR, LEGACY_DIR, LEGACY_DIR_OLD]
 
 def locate(name):
     for d in dirs():

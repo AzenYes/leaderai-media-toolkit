@@ -6,7 +6,7 @@
   python bgm.py --fetch            # 本机没有时，按 assets/music/music.json 里的 url 下载并校验 sha256
   python bgm.py --install <文件夹或zip>   # 把配套包装到用户数据目录
 
-查找顺序：环境变量 LEAD_BGM_DIR → ~/.claude/skill-data/Lead-知识讲解动画/music/ → <skill>/assets/music/
+查找顺序：环境变量 LEAD_BGM_DIR → ~/.claude/skill-data/lead-knowledge-animation/music/ → ~/.claude/skill-data/Lead-知识讲解动画/music/（旧版位置，兼容）→ <skill>/assets/music/
 装在用户数据目录里，skill 升级覆盖时曲子不会丢。
 """
 import sys
@@ -16,7 +16,8 @@ import argparse, hashlib, json, os, shutil, tempfile, urllib.request, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.abspath(os.path.join(HERE, '..'))
 MANIFEST = os.path.join(SKILL, 'assets', 'music', 'music.json')
-USER_DIR = os.path.join(os.path.expanduser('~'), '.claude', 'skill-data', 'Lead-知识讲解动画', 'music')
+USER_DIR = os.path.join(os.path.expanduser('~'), '.claude', 'skill-data', 'lead-knowledge-animation', 'music')
+LEGACY_USER_DIR = os.path.join(os.path.expanduser('~'), '.claude', 'skill-data', 'Lead-知识讲解动画', 'music')  # 旧版位置，仅用于查找
 
 def manifest():
     return json.load(open(MANIFEST, encoding='utf-8'))
@@ -24,7 +25,7 @@ def manifest():
 def dirs():
     d = []
     if os.environ.get('LEAD_BGM_DIR'): d.append(os.environ['LEAD_BGM_DIR'])
-    d += [USER_DIR, os.path.join(SKILL, 'assets', 'music')]
+    d += [USER_DIR, LEGACY_USER_DIR, os.path.join(SKILL, 'assets', 'music')]
     return d
 
 def sha(p):

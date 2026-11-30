@@ -16,7 +16,7 @@ python <skill>/scripts/fonts.py --fetch                  # 下载缺的（失败
 python <skill>/scripts/fonts.py --install <文件夹或zip>   # 网络不通时：手动下载后安装（按文件名识别）
 ```
 
-查找顺序：`LEAD_FONT_DIR` → 本目录 → `~/.claude/skill-data/Lead-知识讲解动画/fonts/`（旧版下载位置，兼容）。手动把同名 .otf 放进本目录也能用。
+查找顺序：`LEAD_FONT_DIR` → 本目录 → `~/.claude/skill-data/lead-knowledge-animation/fonts/`，再到 `~/.claude/skill-data/Lead-知识讲解动画/fonts/`（旧版下载位置，兼容）。手动把同名 .otf 放进本目录也能用。
 
 注意：完整中文 OTF 直接给 Chromium 会报 `OTS parsing error: CFF`，并静默回退到系统字体。
 new_film.mjs 复制时会自动用 scripts/fonts.py 按屏上用字做子集；改了文字后重跑 `fonts.py film/`。
