@@ -40,3 +40,7 @@ out/
 dist/
 剪辑成果/
 工作素材/
+
+# lead-media-edit 首次使用时下载的音效素材
+skills/*/assets/sfx-pack/
+skills/*/assets/sfx-online/

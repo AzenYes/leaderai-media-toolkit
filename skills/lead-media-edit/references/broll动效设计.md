@@ -92,7 +92,20 @@
 - 字体：标题 Noto Serif SC 900；说明与标签 IBM Plex Sans SC 500/600；数字 Inter 600。全部本地加载并子集化。
 - 字号下限：标签 ≥24px、正文 ≥28px（1080 设计稿）；手机上要读得清。
 
-## 6. 音效（scripts/sfx_synth.py 程序化生成）
+## 6. 音效（现成音效素材）
+
+音效统一用现成素材，不默认用程序生成（合成音效质感差）。下表的音效名不变，每个名字对应的素材写在 `assets/sfx-map.json`，由 `scripts/sfx_pack.py pick-defaults` 统一转成 `public/sfx/<名字>.wav`（去开头静音，峰值 -3 dBFS），所以表里的建议音量可以继续参考，最终以试听为准。
+
+**选取顺序**（前一步有合适的就不往下走）：
+
+| 顺序 | 来源 | 怎么取 |
+| --- | --- | --- |
+| 1 | 本地音效包 `assets/sfx-pack/`（[AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 的音效包合集，首次用到时 `sfx_pack.py ensure` 自动下载），同等合适时 CC0 优先 | `pick-defaults`；表外的特殊音效用 `pick --pack <包内路径>`，按 `assets/sfx-pack/README.md` 的中文名和 `音效试听.html` 挑选 |
+| 2 | [免费素材来源](免费素材来源.md) 里能程序检索的在线来源：Freesound（经 Openverse 接口）→ Wikimedia Commons → Kenney CC0 包 | `sfx_pack.py search "<英文关键词>"` → `fetch <id> --as <名字> --remember`（缓存在 `assets/sfx-online/`，下次复用） |
+| 3 | 素材来源文档里只能手动下载的网站（Mixkit、效果音ラボ、ZapSplat、Pixabay、SoundJay 等） | 给用户链接、英文关键词和需要的时长，用户下载到 `工作素材/外部素材/` 后用 `pick --file … --license … --author … --source …` 纳入 |
+| 4 | 兜底：`scripts/sfx_synth.py` 程序生成 | 只在前三步都没有合适素材、或用户明确跳过手动下载时使用，并在剪辑说明里注明 |
+
+许可：CC0 免署名；CC BY 必须署名（`素材来源.md` 末尾自动生成署名文本）；带 NC/ND 的不用。
 
 | 动作 | 音效 | 建议音量 |
 | --- | --- | --- |
