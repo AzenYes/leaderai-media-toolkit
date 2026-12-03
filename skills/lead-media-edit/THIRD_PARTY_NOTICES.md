@@ -47,6 +47,13 @@ THIS SOFTWARE.
 
 以上字体采用 SIL Open Font License 1.1，不适用本项目 MIT。完整许可文件包含字体内部的版权声明及上游许可原文。再分发字体或子集时保留对应许可与版权声明，并遵守 Reserved Font Name 条件。
 
+## 不随仓库分发：音效素材
+
+- **音效包**：使用者首次需要音效时，由 `scripts/sfx_pack.py ensure` 从 [AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets)（固定 commit `6fe8057`）下载「音效包合集」到本地 `assets/sfx-pack/`，不进入本仓库。合集共 382 条：CC0 1.0 229 条、CC BY 4.0 153 条，逐条作者、来源与许可见下载后的 `assets/sfx-pack/README.md`。
+- **在线开放音效**：`assets/sfx-map.json` 只记录 [Openverse](https://openverse.org/) 音频 id；音频在使用时由 `sfx_pack.py` 下载到本地 `assets/sfx-online/`（来源多为 Freesound，当前映射表全部为 CC0 1.0），不进入本仓库。
+- 使用 CC BY 4.0 素材时须按许可署名；`sfx_pack.py` 会把每条音效的作者、来源、许可和署名文本写入项目的 `工作素材/素材来源.md`。
+- `references/免费素材来源.md` 同步自 free-video-assets 的 `免费视频素材库.md`，其中各外部网站的素材按各站许可使用。
+
 ## 运行时另行安装或获取
 
 - [Remotion](https://www.remotion.dev/docs/license)：按上游许可及适用商业条款使用。

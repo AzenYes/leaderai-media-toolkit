@@ -1,0 +1,19 @@
+{
+ "_说明": "音效名 -> 候选素材，按顺序取第一个可用的。pack: 是 assets/sfx-pack/ 里的相对路径；online: 是 Openverse 音频 id（首次用到时自动下载到 assets/sfx-online/）。原则：音效包里有对应素材的排前面，音效包缺的才用在线 CC0 素材。dur 为截取秒数（带淡出）。初版按名称和时长选取，需人耳试听确认；换素材只改这里。",
+ "whoosh_in": {"candidates": ["online:34ba7605-bc18-4609-909c-87e4dc25bba9", "online:7941e04f-2922-460b-845c-260ffe1d6778", "online:7150994d-1aa7-47f2-bbad-75eebcce8643"], "note": "人物缩成圆环、摄像机大移动。音效包缺干净 whoosh，用 Freesound CC0"},
+ "whoosh_out": {"candidates": ["online:e08d4acb-a6c2-4eba-8aca-f6f73c9823d2", "online:416a411f-c8e5-4279-a985-466c19f21794"], "note": "回到全屏"},
+ "swish": {"candidates": ["online:b7ae7822-8ec5-4a82-b6f8-d539b51caa61", "online:c13b364e-9ee9-40a5-a8f7-2ee14af565d3"], "note": "短快的掠过"},
+ "pop": {"candidates": ["pack:拟音与音色/掉落 002_drop_002.ogg", "pack:界面切换/切换 1_switch1.ogg"], "note": "标签、图形出现"},
+ "pop_low": {"candidates": ["pack:拟音与音色/掉落 004_drop_004.ogg", "pack:拟音与音色/掉落 003_drop_003.ogg"]},
+ "tick": {"candidates": ["pack:确认与提示/滴答 001_tick_001.ogg", "pack:确认与提示/滴答 004_tick_004.ogg"], "note": "计数、逐格点亮"},
+ "type": {"candidates": ["pack:赛博朋克音效/笔记本快速打字_rapid-laptop-keyboard-typing-click.mp3"], "dur": 0.6, "note": "打字揭示"},
+ "click": {"candidates": ["pack:点击与选择/鼠标点击_mouseclick1.ogg", "pack:点击与选择/点击 A1_click1.ogg"], "note": "鼠标抓取/松开"},
+ "drag": {"candidates": ["pack:拟音与音色/刮擦 004_scratch_004.ogg", "online:3a1bc12c-3928-45fe-82d6-d82fabf813e3"], "note": "拖动、画线"},
+ "shrink": {"candidates": ["pack:界面切换/关闭 2_close_002.ogg"], "note": "缩小、真实尺寸揭示"},
+ "stretch": {"candidates": ["online:0531ade1-789c-443b-b4df-056ec34bb73d"], "dur": 1.2, "note": "拉伸、变形"},
+ "glide": {"candidates": ["online:96814a80-ac40-4c80-94f1-900877bbc001"], "dur": 0.9, "note": "标题出现的柔和上滑"},
+ "impact": {"candidates": ["pack:赛博朋克音效/末日铜管重击_apocalyptic-cinematic-brass-braam-impact.mp3", "pack:科技感音效/预告片轰鸣重击_boom-hit-synth-cinematic-trailer-hits.wav"], "dur": 1.6, "note": "结论落点；最容易过响"},
+ "riser": {"candidates": ["pack:科技感音效/赌场期待上升_anticipation-riser-synth-slot-and-casino-ui-sounds.wav", "online:96a9062b-be8d-42ae-aacc-f64d3a34294a"], "dur": 1.2},
+ "chime": {"candidates": ["pack:可爱音效/铃铛提示_bell-chime-alert.flac", "pack:拟音与音色/铜钟声 001_bong_001.ogg"], "note": "结论落点（柔和）"},
+ "peel": {"candidates": ["online:b69df54f-40ce-4796-a162-19044006d4fe", "online:1512dd8e-42e0-429c-8590-e9df143d2437"], "dur": 1.3, "note": "剥开、撕开"}
+}
