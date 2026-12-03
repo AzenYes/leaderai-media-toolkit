@@ -2,15 +2,16 @@
 
 工具包按 Git 标签和 GitHub Release 发布；各 skill 的版本分别记录在其 `SKILL.md` 的 `metadata.version` 中。仅修改工具包文档时，不必同步提升所有 skill 的版本。
 
-## 未发布
+## v1.7.3 — 2026-12-03
 
-「Lead-自媒体口播剪辑」**1.3.0**：音效统一改用现成素材，并接入 [AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 的素材推荐。其他 skill 无变化。
+「Lead-自媒体口播剪辑」**1.3.0**：音效统一改用现成素材，并接入 [AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 的素材推荐。「Lead-自媒体口播文案」**1.2.0**、「Lead-知识讲解动画」**1.2.0**、「LeaderAI自媒体工具包一键更新」**1.0.0** 无变化。
 
 - 新增 `scripts/sfx_pack.py`：首次需要音效时下载 free-video-assets 固定版本的「音效包合集」（382 条，约 114MB）到 `assets/sfx-pack/`；按 `assets/sfx-map.json` 把分镜用到的音效名转成 `public/sfx/<名字>.wav`（去开头静音、峰值 -3 dBFS），`sfx.json`、`mix_audio.py` 和动效工程无需改动。
 - 音效选取顺序：本地音效包 → 素材库里能程序检索的在线来源（Freesound 经 Openverse 接口，免 key，`search`/`fetch`，缓存在 `assets/sfx-online/`）→ 请用户手动下载（`pick --file`）→ 最后才用 `sfx_synth.py` 程序生成兜底，并在剪辑说明注明。
 - 每条音效的作者、来源、许可自动写入 `工作素材/素材来源.md`，CC BY 素材附署名文本；排除 NC/ND 许可。
 - 新增 `references/免费素材来源.md`（同步自 free-video-assets 的 `免费视频素材库.md`）：找配乐、空镜、配图、历史影像、新闻原片时优先按其推荐来源，并标明哪些来源可自动检索、哪些只能手动下载。
 - `broll动效设计.md` §6、`验收清单.md`、`THIRD_PARTY_NOTICES.md` 同步更新；`.gitignore` 忽略 `assets/sfx-pack/` 与 `assets/sfx-online/`。
+- 插件清单与市场清单版本升至 1.7.3。
 
 验证：在本机安装版上实测 `ensure`（382 条、授权解析 229 条 CC0 / 153 条 CC BY）、`pick-defaults`（16 个默认音效全部生成，缺失时退出码 2）、`search`/`fetch --remember`、`pick --file`，生成的 WAV 可直接被 `mix_audio.py` 混音。默认音效尚未人耳试听。
 
