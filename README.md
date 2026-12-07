@@ -62,7 +62,7 @@ Skill 的 `name` 使用中文（「Lead-自媒体口播文案」「Lead-自媒�
 /plugin install leaderai-media-toolkit@leaderai
 ```
 
-四个 skill 会一起安装，重启 Claude Code 后生效。以后获取新版本，可以直接对 Agent 说“更新工具包”（使用「LeaderAI自媒体工具包一键更新」），或手动运行：
+四个 skill 会一起安装，重启 Claude Code 后生效。重启后插件会在后台把「Lead-自媒体口播剪辑」要用的字体和音效包（约 70 MB）预先下载到 `~/.claude/skill-data/lead-media-edit/`，不影响正常使用，第一次剪辑时就不用再等下载；以后更新工具包也只补下载有变化的部分。以后获取新版本，可以直接对 Agent 说“更新工具包”（使用「LeaderAI自媒体工具包一键更新」），或手动运行：
 
 ```text
 /plugin marketplace update leaderai
@@ -80,6 +80,8 @@ git clone https://github.com/AzenYes/leaderai-media-toolkit.git
 ```
 
 将 `skills/` 下需要的**整个 skill 文件夹**复制到 Agent 支持的 skills 目录（如 Claude Code 的 `~/.claude/skills/`），**保持英文文件夹名**，并保留 `references/`、`scripts/`、`assets/`、`motion-template/` 和 `agents/`（各 skill 实际包含的目录不同）。不要只复制 `SKILL.md`，也不要将整个工具包当作一个 skill 安装。
+
+复制完成后，可运行 `python <剪辑 skill 目录>/scripts/setup.py` 预先下载字体和音效包（约 70 MB）；不运行也可以，第一次剪辑开工时会在后台自动下载。
 
 Codex 的中文显示名由各 skill 的 `agents/openai.yaml` 提供。其他 Agent 若要求 `name` 只能使用小写英文，可能无法加载，请以该 Agent 的实际表现为准。
 
@@ -134,7 +136,7 @@ Codex 的中文显示名由各 skill 的 `agents/openai.yaml` 提供。其他 Ag
 | FFmpeg / ffprobe | 音视频处理；字幕烧录需要含 `libass` 的构建 |
 | Node.js 22+ / npm | 安装和运行本版本动效模板及依赖 |
 | openai-whisper、numpy、jieba、fontTools | 中文语音识别、音频处理、断句与字体子集化 |
-| IBM Plex Sans SC、Noto Serif SC、Inter | Inter 与各字体许可随剪辑 skill 分发；IBM Plex、Noto Serif SC 首次使用时自动下载到 `assets/fonts/`（约 40 MB，只下一次） |
+| IBM Plex Sans SC、Noto Serif SC、Inter | Inter 与各字体许可随剪辑 skill 分发；IBM Plex、Noto Serif SC 安装工具包后自动在后台下载到 `~/.claude/skill-data/lead-media-edit/fonts/`（约 40 MB，只下一次） |
 | 可用的 Chromium / Remotion 浏览器 | 动效预览与渲染；首次运行可能下载浏览器 |
 
 安装 Python 依赖：
@@ -183,7 +185,7 @@ leaderai-media-toolkit/
     ├── lead-media-edit/
     │   ├── SKILL.md
     │   ├── requirements.txt
-    │   ├── assets/fonts/         Inter、OFL 许可与字体下载清单（IBM Plex、Noto Serif 首次使用时下载）
+    │   ├── assets/fonts/         Inter、OFL 许可与字体下载清单（IBM Plex、Noto Serif 安装后下载到 skill-data）
     │   ├── references/
     │   ├── scripts/
     │   └── motion-template/
