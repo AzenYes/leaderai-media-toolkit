@@ -44,3 +44,4 @@ dist/
 # lead-media-edit 首次使用时下载的音效素材
 skills/*/assets/sfx-pack/
 skills/*/assets/sfx-online/
+skills/*/assets/.sfx-pack-download.*

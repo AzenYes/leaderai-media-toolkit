@@ -1,12 +1,23 @@
 # -*- coding: utf-8 -*-
 """现成音效素材：本地音效包 + 在线开放音效（Freesound via Openverse）。
 
-选音效的顺序：本地音效包 → 免费素材库里能程序检索的在线来源 → 用户手动下载 → sfx_synth.py 兜底。
+选音效的顺序：个人偏好 → 本地音效包（sfx-map.json 精选 → manifest 同场景条目）→ 在线开放音效 → 用户手动下载 → sfx_synth.py 兜底。
 
+python sfx_pack.py ensure --background
+    开工时调用：音效包没装（或版本不对）就在后台下载 AzenYes/free-video-assets 固定版本的「音效包合集」
+    到 assets/sfx-pack/（约 28MB，全部 CC0），立即返回，不阻塞粗剪。已就绪或正在下载时什么都不做。
 python sfx_pack.py ensure [--zip 手动下载的仓库zip] [--force]
-    首次使用时下载 AzenYes/free-video-assets 固定版本的「音效包合集」到 assets/sfx-pack/（约 114MB）。
+    前台下载并安装（后台下载失败、或离线手动给 zip 时用）。
+python sfx_pack.py status
+    音效包状态：就绪 / 后台下载中 / 未安装 / 上次下载失败（附日志末尾）。
 python sfx_pack.py pick-defaults <public/sfx> --cues src/sfx.json --credits 工作素材/素材来源.md
-    按 assets/sfx-map.json 把分镜用到的音效名转成 <public/sfx>/<名字>.wav；找不到的列出来，退出码 2。
+    把分镜用到的音效名转成 <public/sfx>/<名字>.wav；音效包还在后台下载时会等它下完。
+    名字可带变体序号，如 whoosh_in.2：同场景换一条素材（多次出现同一动作时轮换，避免听起来一模一样）。
+    找不到的列出来，退出码 2。
+python sfx_pack.py list <场景名>
+    列出音效包里该场景的全部素材（时长、个人偏好标记），手动挑选时用。
+python sfx_pack.py prefs [import <口播音效个人偏好.md>]
+    查看 / 导入个人偏好（音效包里的 口播偏好筛选.html 导出的文件）。导入后存到 ~/.claude/skill-data/lead-media-edit/，skill 更新不会覆盖。
 python sfx_pack.py search "whoosh" [--license cc0|commercial] [--max-dur 3] [-n 12]
     检索 Freesound 等开放音效（Openverse 接口，免 key），列出候选。
 python sfx_pack.py fetch <openverse_id> --as whoosh_in --out public/sfx --credits 工作素材/素材来源.md [--remember]
@@ -34,15 +45,22 @@ ASSETS = os.path.join(SKILL_DIR, "assets")
 PACK_DIR = os.path.join(ASSETS, "sfx-pack")
 ONLINE_DIR = os.path.join(ASSETS, "sfx-online")
 MAP_PATH = os.path.join(ASSETS, "sfx-map.json")
+LOCK_PATH = os.path.join(ASSETS, ".sfx-pack-download.lock")
+LOG_PATH = os.path.join(ASSETS, ".sfx-pack-download.log")
 
 REPO = "AzenYes/free-video-assets"
-PINNED = "6fe8057b25910ff1b4e56598145d205b5b2ac712"  # 升级音效包时改这里并核对 EXPECTED
-EXPECTED = 382
+PINNED = "46fb341c66cbe42cd90893d58b7036cc00b5a53e"  # 升级音效包时改这里，并同步 sfx-map.json 的路径
+PACK_SIZE = "约 28MB"
 PACK_PREFIX = "音效包合集/"
 AUDIO_EXT = (".wav", ".flac", ".ogg", ".mp3")
 OPENVERSE = "https://api.openverse.org/v1/audio/"
-UA = "lead-media-edit-sfx/1.0"
+UA = "lead-media-edit-sfx/1.1"
 TARGET_PEAK_DB = -3.0
+WAIT_SECONDS = 600          # pick 时等后台下载的上限
+STALE_LOCK_SECONDS = 1800   # 锁文件超过这么久视为残留
+
+PREFS_NAME = "口播音效个人偏好.md"
+PREFS_HOME = os.path.join(os.path.expanduser("~"), ".claude", "skill-data", "lead-media-edit", PREFS_NAME)
 
 
 def log(*a):
@@ -70,7 +88,7 @@ def download(url, dst):
                 log(f"  已下载 {got / 1048576:.1f} MB{pct}")
 
 
-# ---------------------------------------------------------------- ensure
+# ---------------------------------------------------------------- 安装状态
 
 def pack_ready():
     vf = os.path.join(PACK_DIR, ".version")
@@ -79,23 +97,91 @@ def pack_ready():
     return open(vf, encoding="utf-8").read().split()[0] == PINNED
 
 
-def cmd_ensure(a):
-    if pack_ready() and not a.force:
-        log(f"音效包已就绪：{PACK_DIR}")
-        return 0
+def pid_alive(pid):
+    if pid <= 0:
+        return False
+    if os.name == "nt":  # Windows 上 os.kill(pid, 0) 会结束进程，不能用
+        import ctypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(h, ctypes.byref(code))
+        k.CloseHandle(h)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def lock_info():
+    try:
+        return json.load(open(LOCK_PATH, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def downloading():
+    """有另一个进程正在下载时返回其锁信息。"""
+    info = lock_info()
+    if not info:
+        return None
+    if info.get("pid") == os.getpid():
+        return None
+    if time.time() - info.get("started", 0) > STALE_LOCK_SECONDS or not pid_alive(int(info.get("pid", 0))):
+        try:
+            os.remove(LOCK_PATH)
+        except OSError:
+            pass
+        return None
+    return info
+
+
+def log_tail(n=3):
+    if not os.path.exists(LOG_PATH):
+        return ""
+    lines = [s.rstrip() for s in open(LOG_PATH, encoding="utf-8", errors="replace") if s.strip()]
+    return "\n".join(lines[-n:])
+
+
+def wait_ready(timeout=WAIT_SECONDS):
+    t0, last = time.time(), 0.0
+    while downloading() and time.time() - t0 < timeout:
+        if time.time() - last > 15:
+            last = time.time()
+            tail = log_tail(1)
+            log(f"  音效包后台下载中…{('（' + tail.strip() + '）') if tail else ''}")
+        time.sleep(2)
+    return pack_ready()
+
+
+# ---------------------------------------------------------------- ensure
+
+def install(zip_path=None):
+    """下载（或用给定 zip）并原子替换 assets/sfx-pack/。成功返回 0。"""
     work = tempfile.mkdtemp(prefix="sfx-pack-")
     try:
-        if a.zip:
-            zpath = a.zip
+        if zip_path:
+            zpath = zip_path
         else:
             zpath = os.path.join(work, "repo.zip")
             url = f"https://codeload.github.com/{REPO}/zip/{PINNED}"
-            log(f"首次使用，下载音效包（约 114MB）：{url}")
-            try:
-                download(url, zpath)
-            except Exception as e:  # noqa: BLE001
-                log(f"下载失败：{e}\n可手动下载 https://github.com/{REPO}/archive/{PINNED}.zip 后用 --zip 指定。")
-                return 1
+            log(f"下载音效包（{PACK_SIZE}）：{url}")
+            for attempt in range(3):
+                try:
+                    download(url, zpath)
+                    break
+                except Exception as e:  # noqa: BLE001
+                    log(f"下载失败（第 {attempt + 1} 次）：{e}")
+                    if attempt == 2:
+                        log(f"可手动下载 https://github.com/{REPO}/archive/{PINNED}.zip 后用 ensure --zip 指定。")
+                        return 1
+                    time.sleep(5 * (attempt + 1))
         stage = os.path.join(work, "stage")
         n = 0
         with zipfile.ZipFile(zpath) as z:
@@ -118,41 +204,214 @@ def cmd_ensure(a):
                     shutil.copyfileobj(src, out)
                 if rel.lower().endswith(AUDIO_EXT):
                     n += 1
-        if n < EXPECTED:
-            log(f"解压后只有 {n} 条音效（应为 {EXPECTED}），压缩包可能不完整，未安装。")
+        mf = os.path.join(stage, "manifest.json")
+        if not os.path.exists(mf):
+            log("压缩包里没有 音效包合集/manifest.json，版本不对或不完整，未安装。")
             return 1
+        manifest = json.load(open(mf, encoding="utf-8"))
+        lost = [it["path"] for it in manifest.get("items", [])
+                if not os.path.exists(os.path.join(stage, *it["path"].split("/")))]
+        expected = manifest.get("total_files") or len(manifest.get("items", []))
+        if lost or n < expected:
+            log(f"解压后 {n} 条音效（manifest 记 {expected} 条，缺 {len(lost)} 条），压缩包可能不完整，未安装。")
+            return 1
+        # 用户放在包目录里的个人偏好跟着保留
+        old_prefs = os.path.join(PACK_DIR, PREFS_NAME)
+        if os.path.exists(old_prefs):
+            shutil.copy2(old_prefs, os.path.join(stage, PREFS_NAME))
         with open(os.path.join(stage, ".version"), "w", encoding="utf-8") as f:
-            f.write(f"{PINNED} {n}\n")
+            f.write(f"{PINNED} {n} {manifest.get('version', '')}\n")
         if os.path.exists(PACK_DIR):
             shutil.rmtree(PACK_DIR)
         shutil.move(stage, PACK_DIR)
-        log(f"音效包已安装：{PACK_DIR}（{n} 条）。试听：浏览器打开 音效试听.html")
+        log(f"音效包已安装：{PACK_DIR}（{n} 条，{manifest.get('license', '')}）。"
+            f"试听：浏览器打开 音效试听.html；配置个人偏好：口播偏好筛选.html")
         return 0
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- 授权信息
+def install_locked(zip_path=None, force=False):
+    """前台安装，带锁；已有别的进程在下载就等它。"""
+    if pack_ready() and not force:
+        return 0
+    if not os.environ.get("LEAD_SFX_BG_CHILD") and downloading():  # 后台子进程自己不等自己
+        log("音效包正在由另一个进程下载，等待完成…")
+        if wait_ready():
+            return 0
+    os.makedirs(ASSETS, exist_ok=True)
+    with open(LOCK_PATH, "w", encoding="utf-8") as f:
+        json.dump({"pid": os.getpid(), "started": time.time()}, f)
+    try:
+        return install(zip_path)
+    finally:
+        info = lock_info()
+        if info and info.get("pid") == os.getpid():
+            os.remove(LOCK_PATH)
 
-_pack_index = None
+
+def spawn_background(force=False):
+    """起一个脱离当前终端的子进程去下载，立即返回。"""
+    os.makedirs(ASSETS, exist_ok=True)
+    cmd = [sys.executable, os.path.abspath(__file__), "ensure"] + (["--force"] if force else [])
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", LEAD_SFX_BG_CHILD="1")
+    logf = open(LOG_PATH, "w", encoding="utf-8")
+    logf.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] 后台下载开始\n")
+    logf.flush()
+    kw = dict(stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT, env=env, close_fds=True)
+    if os.name == "nt":
+        base = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+        try:  # 尽量脱离宿主的作业对象，宿主命令结束时不被一起结束
+            p = subprocess.Popen(cmd, creationflags=base | 0x01000000, **kw)  # CREATE_BREAKAWAY_FROM_JOB
+        except OSError:
+            p = subprocess.Popen(cmd, creationflags=base, **kw)
+    else:
+        p = subprocess.Popen(cmd, start_new_session=True, **kw)
+    logf.close()
+    # 子进程启动后会自己写锁；先写一份，避免紧接着的 pick 误判为“未在下载”而重复下载
+    with open(LOCK_PATH, "w", encoding="utf-8") as f:
+        json.dump({"pid": p.pid, "started": time.time()}, f)
+    return p.pid
+
+
+def cmd_ensure(a):
+    if pack_ready() and not a.force:
+        log(f"音效包已就绪：{PACK_DIR}")
+        return 0
+    if a.background:
+        info = downloading()
+        if info:
+            log(f"音效包已在后台下载（pid {info.get('pid')}），日志：{LOG_PATH}")
+            return 0
+        pid = spawn_background(a.force)
+        log(f"音效包未就绪，已在后台开始下载（{PACK_SIZE}，pid {pid}），不影响其他步骤。"
+            f"进度：python sfx_pack.py status；日志：{LOG_PATH}")
+        return 0
+    return install_locked(a.zip, a.force)
+
+
+def cmd_status(a):
+    if pack_ready():
+        ver = open(os.path.join(PACK_DIR, ".version"), encoding="utf-8").read().split()
+        log(f"就绪：{PACK_DIR}（{' '.join(ver[1:])} 条/版本，commit {PINNED[:7]}）")
+        p = find_prefs()
+        log(f"个人偏好：{p if p else '未配置（用 skill 默认映射）'}")
+        return 0
+    info = downloading()
+    if info:
+        log(f"后台下载中（pid {info.get('pid')}，已 {int(time.time() - info.get('started', time.time()))} 秒）")
+        tail = log_tail(2)
+        if tail:
+            log(tail)
+        return 0
+    if os.path.exists(os.path.join(PACK_DIR, ".version")):
+        log(f"已安装的音效包版本过旧，需要更新到 {PINNED[:7]}：python sfx_pack.py ensure --background")
+    else:
+        log("未安装：python sfx_pack.py ensure --background")
+    tail = log_tail(3)
+    if tail:
+        log("上次下载日志末尾：\n" + tail)
+    return 1
+
+
+def need_pack():
+    """pick 之前调用：没就绪就等后台下载 / 前台补下载。返回是否可用。"""
+    if pack_ready():
+        return True
+    if downloading():
+        log("音效包正在后台下载，等待完成…")
+        if wait_ready():
+            return True
+    log("音效包未就绪，前台下载…")
+    return install_locked() == 0 and pack_ready()
+
+
+# ---------------------------------------------------------------- 音效包索引与个人偏好
+
+_manifest = None
+
+
+def manifest():
+    global _manifest
+    if _manifest is None:
+        p = os.path.join(PACK_DIR, "manifest.json")
+        _manifest = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"items": []}
+    return _manifest
 
 
 def pack_index():
-    """解析 assets/sfx-pack/README.md：包内相对路径 -> 作者/许可/来源。"""
-    global _pack_index
-    if _pack_index is None:
-        _pack_index = {}
-        readme = os.path.join(PACK_DIR, "README.md")
-        if os.path.exists(readme):
-            row = re.compile(r"^\| \[([^\]]+)\]\([^)]*\) \| ([^|]*) \| ([^|]*) \| \[([^\]]+)\]\(([^)]*)\) \| \[[^\]]*\]\(([^)]*)\)")
-            for line in open(readme, encoding="utf-8"):
-                m = row.match(line)
-                if m:
-                    rel, orig, author, lic, lic_url, src = (s.strip() for s in m.groups())
-                    _pack_index[rel] = {"title": orig, "author": author, "license": lic,
-                                        "license_url": lic_url, "source": src}
-    return _pack_index
+    """包内相对路径 -> 作者/许可/来源（取自 manifest.json）。"""
+    return {it["path"]: {"title": it.get("title") or it.get("name", ""), "author": it.get("author", ""),
+                         "license": it.get("license", ""), "license_url": it.get("license_url", ""),
+                         "source": it.get("source_url", "")}
+            for it in manifest().get("items", [])}
 
+
+def scene_items(scene):
+    return [it for it in manifest().get("items", []) if scene in it.get("scenes", [])]
+
+
+def find_prefs():
+    for p in (os.environ.get("LEAD_SFX_PREFS"), PREFS_HOME, os.path.join(PACK_DIR, PREFS_NAME)):
+        if p and os.path.exists(p):
+            return p
+    return None
+
+
+_prefs = None
+
+
+def prefs():
+    """读 口播偏好筛选.html 导出的 md（末尾的 JSON 块）或同结构的 .json，返回 {场景: {default, alternatives, excluded}}。"""
+    global _prefs
+    if _prefs is None:
+        _prefs = {}
+        p = find_prefs()
+        if p:
+            try:
+                _prefs = parse_prefs(open(p, encoding="utf-8").read())
+            except ValueError as e:
+                log(f"个人偏好文件解析失败，已忽略：{p}（{e}）")
+    return _prefs
+
+
+def parse_prefs(text):
+    blocks = re.findall(r"```json\s*(\{.*?\})\s*```", text, re.S)
+    data = json.loads(blocks[-1] if blocks else text)
+    scenes = data.get("scenes", data)
+    if not isinstance(scenes, dict):
+        raise ValueError("没有 scenes")
+    return scenes
+
+
+def split_variant(name):
+    base, _, k = name.partition(".")
+    return base, (int(k) if k.isdigit() and int(k) > 0 else 1)
+
+
+def candidates(base, entry):
+    """场景名 -> [(候选, 来自个人偏好?)]，已去重并剔除偏好里淘汰的条目。"""
+    pf = prefs().get(base) or {}
+    excluded = {"pack:" + x for x in pf.get("excluded") or []}
+    out, seen = [], set()
+
+    def add(c, from_pref=False):
+        if c and c not in seen and c not in excluded:
+            seen.add(c)
+            out.append((c, from_pref))
+
+    if pf.get("default"):
+        add("pack:" + pf["default"], True)
+    for x in pf.get("alternatives") or []:
+        add("pack:" + x, True)
+    for c in (entry or {}).get("candidates", []):
+        add(c)
+    for it in scene_items(base):
+        add("pack:" + it["path"])
+    return out
+
+
+# ---------------------------------------------------------------- 授权记录
 
 def online_index():
     p = os.path.join(ONLINE_DIR, "index.json")
@@ -174,7 +433,8 @@ def record_credit(credits, name, info):
     data[name] = info
     json.dump(data, open(jpath, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     lines = ["# 音效素材来源", "",
-             "CC BY 素材必须在剪辑说明和发布简介里署名；标“需人耳确认”的音效是按名称/时长自动选的，交付前请人耳复听。", "",
+             "本地音效包全部为 CC0（免署名，来源仅作溯源）；CC BY 素材必须在剪辑说明和发布简介里署名。"
+             "标“需人耳确认”的音效是按名称/时长自动选的，交付前请人耳复听；来自个人偏好的已由用户试听确认。", "",
              "| 音效名 | 素材 | 作者 | 许可 | 来源 | 渠道 | 需人耳确认 |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     for k in sorted(data):
@@ -239,7 +499,7 @@ def fetch_online(oid):
     download(d["url"], os.path.join(ONLINE_DIR, fname))
     raw, ver = (d.get("license") or "").lower(), d.get("license_version") or ""
     lic = {"cc0": "CC0 1.0", "pdm": "Public Domain Mark"}.get(raw) or f"CC {raw.upper()} {ver}".strip()
-    info ={"file": fname, "title": d.get("title", ""), "author": d.get("creator", ""), "license": lic,
+    info = {"file": fname, "title": d.get("title", ""), "author": d.get("creator", ""), "license": lic,
             "license_url": d.get("license_url", ""), "source": d.get("foreign_landing_url", ""),
             "provider": d.get("source", ""), "duration": (d.get("duration") or 0) / 1000}
     idx[oid] = info
@@ -276,11 +536,11 @@ def cmd_search(a):
 # ---------------------------------------------------------------- 选取
 
 def resolve(cand):
-    """映射表候选 -> (本地源文件, 授权信息, 渠道)。拿不到返回 None。"""
+    """候选 -> (本地源文件, 授权信息, 渠道)。拿不到返回 None。"""
     kind, _, ref = cand.partition(":")
     if kind == "pack":
         p = os.path.join(PACK_DIR, *ref.split("/"))
-        if os.path.exists(p):
+        if pack_ready() and os.path.exists(p):
             info = dict(pack_index().get(ref, {}))
             info.setdefault("title", ref)
             return p, info, f"音效包：{ref}"
@@ -304,9 +564,8 @@ def place(src, info, channel, name, out, credits, dur=None, auto=True):
 
 
 def cmd_pick_defaults(a):
-    if not pack_ready():
-        log("音效包未安装，先运行：python sfx_pack.py ensure")
-        return 1
+    if not need_pack():
+        log("音效包不可用（见上方日志），本次只用映射表里的在线候选。")
     mp = json.load(open(MAP_PATH, encoding="utf-8"))
     if a.cues:
         names = sorted({c[1] for c in json.load(open(a.cues, encoding="utf-8"))})
@@ -314,23 +573,75 @@ def cmd_pick_defaults(a):
         names = a.names.split(",")
     else:
         names = sorted(k for k in mp if not k.startswith("_"))
+    if prefs():
+        log(f"使用个人偏好：{find_prefs()}")
     missing = []
     for name in names:
-        entry = mp.get(name)
+        base, k = split_variant(name)
+        entry = mp.get(base)
+        cands = candidates(base, entry)
+        cands = cands[k - 1:] + cands[:k - 1]  # 变体 .k 从第 k 个候选开始，取不到再往后找
         got = None
-        for cand in (entry or {}).get("candidates", []):
-            got = resolve(cand)
+        for c, from_pref in cands:
+            got = resolve(c)
             if got:
                 break
         if not got:
             missing.append(name)
             continue
-        place(*got, name, a.out, a.credits, dur=(entry or {}).get("dur"))
+        src, info, channel = got
+        if from_pref:
+            channel = channel.replace("音效包：", "音效包（个人偏好）：", 1)
+        place(src, info, channel, name, a.out, a.credits, dur=(entry or {}).get("dur"), auto=not from_pref)
     if missing:
-        log("以下音效名在音效包和映射表里都没有可用素材：" + ", ".join(missing))
+        log("以下音效名在个人偏好、映射表和音效包里都没有可用素材：" + ", ".join(missing))
         log("下一步：用 search 在线检索并 fetch；仍没有合适的，请用户按 references/免费素材来源.md 手动下载后用 pick --file；"
             "都不行才用 sfx_synth.py 兜底，并在剪辑说明注明。")
         return 2
+    return 0
+
+
+def cmd_list(a):
+    if not need_pack():
+        return 1
+    pf = prefs().get(a.scene) or {}
+    mark = {pf.get("default"): "默认"}
+    mark.update({x: "备选" for x in pf.get("alternatives") or []})
+    mark.update({x: "淘汰" for x in pf.get("excluded") or []})
+    items = scene_items(a.scene)
+    if not items:
+        ids = [s["id"] for s in manifest().get("scene_definitions", [])]
+        log(f"音效包里没有场景 {a.scene}。可用场景：{', '.join(ids)}")
+        return 1
+    for it in items:
+        log(f"{it['duration']:5.2f}s  {mark.get(it['path'], ''):<2}  {it['path']}")
+    log(f"共 {len(items)} 条。取用：pick --as <名字> --pack <路径>")
+    return 0
+
+
+def cmd_prefs(a):
+    if a.action == "import":
+        if not a.file or not os.path.exists(a.file):
+            log("用法：prefs import <口播音效个人偏好.md>")
+            return 1
+        try:
+            scenes = parse_prefs(open(a.file, encoding="utf-8").read())
+        except ValueError as e:
+            log(f"解析失败：{e}")
+            return 1
+        os.makedirs(os.path.dirname(PREFS_HOME), exist_ok=True)
+        shutil.copy2(a.file, PREFS_HOME)
+        log(f"已导入个人偏好（{sum(1 for v in scenes.values() if v.get('default'))} 个场景有默认音效）：{PREFS_HOME}")
+        return 0
+    p = find_prefs()
+    if not p:
+        log(f"未配置个人偏好。用浏览器打开 {os.path.join(PACK_DIR, '口播偏好筛选.html')} 试听并导出，"
+            f"再运行：python sfx_pack.py prefs import <导出的 {PREFS_NAME}>")
+        return 0
+    log(f"个人偏好：{p}")
+    for sc, v in sorted(prefs().items()):
+        log(f"  {sc:<11} 默认：{v.get('default') or '-'}  备选 {len(v.get('alternatives') or [])}  "
+            f"淘汰 {len(v.get('excluded') or [])}")
     return 0
 
 
@@ -347,7 +658,7 @@ def cmd_fetch(a):
     place(src, dict(info), f"在线：{info.get('provider', '')} {a.id}", a.name, a.out, a.credits, a.dur)
     if a.remember:
         mp = json.load(open(MAP_PATH, encoding="utf-8"))
-        e = mp.setdefault(a.name, {"candidates": []})
+        e = mp.setdefault(split_variant(a.name)[0], {"candidates": []})
         c = f"online:{a.id}"
         if c not in e["candidates"]:
             e["candidates"].insert(0, c)
@@ -358,9 +669,11 @@ def cmd_fetch(a):
 
 def cmd_pick(a):
     if a.pack:
+        if not need_pack():
+            return 1
         got = resolve("pack:" + a.pack)
         if not got:
-            log(f"音效包里没有：{a.pack}（先 ensure）")
+            log(f"音效包里没有：{a.pack}（用 list <场景名> 查看可用路径）")
             return 1
         place(*got, a.name, a.out, a.credits, a.dur, auto=False)
     else:
@@ -374,16 +687,28 @@ def cmd_pick(a):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("ensure")
     p.add_argument("--zip")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--background", action="store_true")
+    sub.add_parser("status")
     p = sub.add_parser("pick-defaults")
     p.add_argument("out")
     p.add_argument("--cues")
     p.add_argument("--names")
     p.add_argument("--credits")
+    p = sub.add_parser("list")
+    p.add_argument("scene")
+    p = sub.add_parser("prefs")
+    p.add_argument("action", nargs="?", choices=["show", "import"], default="show")
+    p.add_argument("file", nargs="?")
     p = sub.add_parser("search")
     p.add_argument("query")
     p.add_argument("--license", choices=["cc0", "commercial"], default="cc0")
@@ -407,8 +732,8 @@ def main():
     p.add_argument("--credits")
     p.add_argument("--dur", type=float)
     a = ap.parse_args()
-    fn = {"ensure": cmd_ensure, "pick-defaults": cmd_pick_defaults, "search": cmd_search,
-          "fetch": cmd_fetch, "pick": cmd_pick}[a.cmd]
+    fn = {"ensure": cmd_ensure, "status": cmd_status, "pick-defaults": cmd_pick_defaults, "list": cmd_list,
+          "prefs": cmd_prefs, "search": cmd_search, "fetch": cmd_fetch, "pick": cmd_pick}[a.cmd]
     sys.exit(fn(a))
 
 
