@@ -1,5 +1,5 @@
 {
- "_说明": "字体不随 skill 分发（不进 git）。fonts.py --fetch 按这里的地址下载到用户数据目录；均为 SIL OFL 1.1。",
+ "_说明": "字体不随 skill 分发（不进 git）。fonts.py 按这里的地址下载到 ~/.claude/skill-data/lead-knowledge-animation/fonts/（IBM Plex 与口播剪辑共用）；均为 SIL OFL 1.1。",
  "families": {
   "Plex": {
    "name": "IBM Plex Sans SC",

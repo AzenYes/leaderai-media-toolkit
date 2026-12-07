@@ -2,6 +2,20 @@
 
 工具包按 Git 标签和 GitHub Release 发布；各 skill 的版本分别记录在其 `SKILL.md` 的 `metadata.version` 中。仅修改工具包文档时，不必同步提升所有 skill 的版本。
 
+## v1.7.6 — 2026-12-07
+
+「Lead-知识讲解动画」**1.3.0**：字体移到 `~/.claude/skill-data/lead-knowledge-animation/fonts/`，安装或更新工具包后在后台预先下载，并与口播剪辑共用 IBM Plex。「Lead-自媒体口播剪辑」**1.5.1**：反过来也共用知识讲解动画下载的 IBM Plex。「LeaderAI自媒体工具包一键更新」**1.1.1**：Git 克隆 / 手动复制方式更新后，也为知识讲解动画预下载字体。「Lead-自媒体口播文案」**1.2.0** 无变化。
+
+**升级须知**：以插件方式安装的，更新后重启 Claude Code，后台会预下载知识讲解动画的字体（已装口播剪辑时约 160MB，日志在 `~/.claude/skill-data/lead-knowledge-animation/.fonts-download.log`）。旧版存在 skill 目录 `assets/fonts/` 里的约 220MB 字体，首次运行时自动挪到 skill-data，口播剪辑已有的 IBM Plex 直接删掉重复文件，不会重新下载。
+
+- 知识讲解动画 `fonts.py`：下载目录改为 `~/.claude/skill-data/lead-knowledge-animation/fonts/`，查找时再看口播剪辑的 `~/.claude/skill-data/lead-media-edit/fonts/`（同一版本、同一下载地址的 IBM Plex 8 个字重）。旧位置（skill 目录 `assets/fonts/`、更早的 `Lead-知识讲解动画/fonts/`）里的字体首次运行时自动挪入，已有的删掉重复文件。
+- 新增 `fonts.py --background [--quiet]`：已就绪立即退出，否则起后台进程下载、立即返回；`--fetch`（`new_film.mjs` 调用）遇到后台下载未完成会等待。插件 `hooks/hooks.json` 增加这一条，开工检查也调用它。
+- 字体校验在还没装 fontTools 时退回检查文件头；下载临时文件带进程号。
+- 口播剪辑 `fetch_fonts.py` 查找时也看知识讲解动画的字体目录，两边谁先下载 IBM Plex，另一边都直接用。
+- 一键更新 skill、README、两个 skill 的字体说明、`视觉系统.md` 同步更新；插件清单与市场清单版本升至 1.7.6。
+
+验证：临时目录模拟三处旧位置——共用目录已有的 IBM Plex 被删除、思源宋体从 skill 目录和旧名目录挪入，找字体时 IBM Plex 指向口播剪辑目录；未装 fontTools 时真字体判为有效、网页错误页判为无效。本机手动安装版实测：旧 `assets/fonts/` 的 15 个字体挪入 7 个、删除 8 个重复的 IBM Plex，skill 目录从 216MB 降到约 0.7MB，15 个字体全部就绪；移走一个思源宋体后 `--background` 253ms 静默返回，后台 8 秒补下载完成，与原文件逐字节一致；就绪后两条 hook 命令各约 270ms、无输出。插件 hook 尚未在真实的插件更新流程中验证。
+
 ## v1.7.5 — 2026-12-07
 
 「Lead-自媒体口播剪辑」**1.5.0**：音效偏好统一由 free-video-assets 的偏好文件决定；音效包和字体移到 `~/.claude/skill-data/lead-media-edit/`，安装或更新工具包后在后台预先下载，第一次剪辑不用再等。「LeaderAI自媒体工具包一键更新」**1.1.0**：Git 克隆 / 手动复制方式更新后调用剪辑 skill 的预下载。「Lead-自媒体口播文案」**1.2.0**、「Lead-知识讲解动画」**1.2.0** 无变化。
