@@ -94,18 +94,22 @@
 
 ## 6. 音效（现成音效素材）
 
-音效统一用现成素材，不默认用程序生成（合成音效质感差）。下表的音效名不变，每个名字对应的素材写在 `assets/sfx-map.json`，由 `scripts/sfx_pack.py pick-defaults` 统一转成 `public/sfx/<名字>.wav`（去开头静音，峰值 -3 dBFS），所以表里的建议音量可以继续参考，最终以试听为准。
+音效统一用现成素材，不默认用程序生成（合成音效质感差）。下表的音效名不变，与音效包 `manifest.json` 的 16 个场景 ID 一一对应（另有 `riser` 蓄势上升），每个名字的默认素材写在 `assets/sfx-map.json`，由 `scripts/sfx_pack.py pick-defaults` 统一转成 `public/sfx/<名字>.wav`（去开头静音，峰值 -3 dBFS），所以表里的建议音量可以继续参考，最终以试听为准。
 
 **选取顺序**（前一步有合适的就不往下走）：
 
 | 顺序 | 来源 | 怎么取 |
 | --- | --- | --- |
-| 1 | 本地音效包 `assets/sfx-pack/`（[AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 的音效包合集，首次用到时 `sfx_pack.py ensure` 自动下载），同等合适时 CC0 优先 | `pick-defaults`；表外的特殊音效用 `pick --pack <包内路径>`，按 `assets/sfx-pack/README.md` 的中文名和 `音效试听.html` 挑选 |
+| 1 | 本地音效包 `assets/sfx-pack/`（[AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 的音效包合集，344 条全部 CC0，开工时 `sfx_pack.py ensure --background` 在后台自动下载）。取用顺序：用户个人偏好的默认/备选 → `assets/sfx-map.json` 精选 → `manifest.json` 里同场景的其余条目 | `pick-defaults`；表外的特殊音效用 `list <场景名>` 查看后 `pick --pack <包内路径>`，也可按 `音效试听.html` 挑选 |
 | 2 | [免费素材来源](免费素材来源.md) 里能程序检索的在线来源：Freesound（经 Openverse 接口）→ Wikimedia Commons → Kenney CC0 包 | `sfx_pack.py search "<英文关键词>"` → `fetch <id> --as <名字> --remember`（缓存在 `assets/sfx-online/`，下次复用） |
 | 3 | 素材来源文档里只能手动下载的网站（Mixkit、效果音ラボ、ZapSplat、Pixabay、SoundJay 等） | 给用户链接、英文关键词和需要的时长，用户下载到 `工作素材/外部素材/` 后用 `pick --file … --license … --author … --source …` 纳入 |
 | 4 | 兜底：`scripts/sfx_synth.py` 程序生成 | 只在前三步都没有合适素材、或用户明确跳过手动下载时使用，并在剪辑说明里注明 |
 
 许可：CC0 免署名；CC BY 必须署名（`素材来源.md` 末尾自动生成署名文本）；带 NC/ND 的不用。
+
+**个人偏好**：用户用 `assets/sfx-pack/口播偏好筛选.html` 试听后导出 `口播音效个人偏好.md`，`python scripts/sfx_pack.py prefs import <文件>` 导入（存到 `~/.claude/skill-data/lead-media-edit/`，skill 更新不覆盖）。有偏好时 `pick-defaults` 先用偏好里的默认音效，淘汰项永远不用；来自偏好的音效已由用户试听，不再标“需人耳确认”。偏好文件里的“混音增益”（role_gain）口径与下表不同，不直接使用，音量仍以下表为准。
+
+**同一动作多次出现**：在 `src/sfx.json` 里用变体名轮换，如 `whoosh_in`、`whoosh_in.2`、`whoosh_in.3`，`pick-defaults` 会为每个变体取同场景的下一条素材（优先偏好里的备选），避免整条视频重复同一个声音。
 
 | 动作 | 音效 | 建议音量 |
 | --- | --- | --- |
