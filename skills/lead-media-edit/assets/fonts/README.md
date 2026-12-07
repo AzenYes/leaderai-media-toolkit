@@ -18,7 +18,7 @@ python scripts/fetch_fonts.py --install <文件夹或zip>     # 网络不通时�
 ```
 
 - 不用手动执行也可以：`make_subtitles.py`、`final_compose.py`、`subset_fonts.py` 找不到需要的字体时会自己下载；下载失败会列出地址并退出，不会静默换字体。
-- 查找顺序：环境变量 `LEAD_FONT_DIR` → `~/.claude/skill-data/lead-media-edit/fonts/` → 本目录（Inter）。
+- 查找顺序：环境变量 `LEAD_FONT_DIR` → `~/.claude/skill-data/lead-media-edit/fonts/` → `~/.claude/skill-data/lead-knowledge-animation/fonts/`（知识讲解动画下载的 IBM Plex，共用）→ 本目录（Inter）。
 - 下载地址和完整性：地址写在 `fonts.json`（IBM Plex 来自 [IBM/plex 1.1.0](https://github.com/IBM/plex/releases/tag/%40ibm%2Fplex-sans-sc%401.1.0)，Noto Serif SC 来自 [notofonts/noto-cjk 的 Serif2.003 标签](https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/Variable/TTF/Subset)）；默认 3 个字体附 SHA-256，下载后校验是否为有效字体，哈希不同会提示但仍接受。
 - 备用字重要启用时，先在动效工程 `src/engine/fonts.ts` 登记，再 `fetch_fonts.py --fetch --all`，重跑子集化。
 - 不要把 B-roll 工程 `public/fonts/` 里的同名文件拷回这里：那些是子集化版本，只有几百个字形，做字幕会缺字。

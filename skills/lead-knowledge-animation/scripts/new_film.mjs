@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 新建影片工程：复制运行时（motion.js + kit.js）、布线示例、字体（首次使用自动在线下载，再子集化），并生成字幕稿模板与时间轴
 // 用法：node new_film.mjs <项目目录> [--ratio 16x9|9x16|1x1|4x5] [--fonts all|sans|serif|none]
-// 字体：IBM Plex Sans SC（Plex）+ 思源宋体 SC（HanSerif）全部字重；地址见 assets/fonts/fonts.json，首次使用自动下载到 <skill>/assets/fonts/（不进 git）
+// 字体：IBM Plex Sans SC（Plex）+ 思源宋体 SC（HanSerif）全部字重；地址见 assets/fonts/fonts.json，安装后预先下载到 ~/.claude/skill-data/lead-knowledge-animation/fonts/，缺了这里自动补下载
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

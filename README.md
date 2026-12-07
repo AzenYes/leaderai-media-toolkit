@@ -16,9 +16,9 @@ LeaderAI自媒体工具包是一个面向自媒体创作者的开源 AI Skills �
 | Skill | 目录 | 版本 | 输入 → 交付 |
 | --- | --- | --- | --- |
 | [Lead-自媒体口播文案](skills/lead-media-script/SKILL.md) | `lead-media-script` | 1.2.0 | 一句话想法、选题或素材 → 纯口播 TXT、执行方案 MD（含开头候选、标题封面、录制提示与事实待补项） |
-| [Lead-自媒体口播剪辑](skills/lead-media-edit/SKILL.md) | `lead-media-edit` | 1.5.0 | 已录制口播视频，可附文案 → 粗剪、动态讲解画面、圆环人物画中画、音效、单行字幕、成片及剪辑说明；支持横版与竖版，所需字体和音效包在安装后自动预下载，外部素材优先采用 [free-video-assets](https://github.com/AzenYes/free-video-assets) 推荐来源 |
-| [Lead-知识讲解动画](skills/lead-knowledge-animation/SKILL.md) | `lead-knowledge-animation` | 1.2.0 | 一个知识选题或一句想法 → 发光线描式讲解动画 MP4（无配音，底部单行字幕即旁白，配音乐与音效）、字幕稿、分镜与出处记录、可再修改的动画工程，并附分平台标题与发布文案、横版与竖版两张 4K 封面 |
-| [LeaderAI自媒体工具包一键更新](skills/leaderai-toolkit-update/SKILL.md) | `leaderai-toolkit-update` | 1.1.0 | 一句“更新工具包” → 检测安装方式（插件 / Git 克隆 / 手动复制），更新到 GitHub 最新发布版本，并报告版本变化与更新内容 |
+| [Lead-自媒体口播剪辑](skills/lead-media-edit/SKILL.md) | `lead-media-edit` | 1.5.1 | 已录制口播视频，可附文案 → 粗剪、动态讲解画面、圆环人物画中画、音效、单行字幕、成片及剪辑说明；支持横版与竖版，所需字体和音效包在安装后自动预下载，外部素材优先采用 [free-video-assets](https://github.com/AzenYes/free-video-assets) 推荐来源 |
+| [Lead-知识讲解动画](skills/lead-knowledge-animation/SKILL.md) | `lead-knowledge-animation` | 1.3.0 | 一个知识选题或一句想法 → 发光线描式讲解动画 MP4（无配音，底部单行字幕即旁白，配音乐与音效）、字幕稿、分镜与出处记录、可再修改的动画工程，并附分平台标题与发布文案、横版与竖版两张 4K 封面 |
+| [LeaderAI自媒体工具包一键更新](skills/leaderai-toolkit-update/SKILL.md) | `leaderai-toolkit-update` | 1.1.1 | 一句“更新工具包” → 检测安装方式（插件 / Git 克隆 / 手动复制），更新到 GitHub 最新发布版本，并报告版本变化与更新内容 |
 
 ### 口播文案
 
@@ -62,7 +62,7 @@ Skill 的 `name` 使用中文（「Lead-自媒体口播文案」「Lead-自媒�
 /plugin install leaderai-media-toolkit@leaderai
 ```
 
-四个 skill 会一起安装，重启 Claude Code 后生效。重启后插件会在后台把「Lead-自媒体口播剪辑」要用的字体和音效包（约 70 MB）预先下载到 `~/.claude/skill-data/lead-media-edit/`，不影响正常使用，第一次剪辑时就不用再等下载；以后更新工具包也只补下载有变化的部分。以后获取新版本，可以直接对 Agent 说“更新工具包”（使用「LeaderAI自媒体工具包一键更新」），或手动运行：
+四个 skill 会一起安装，重启 Claude Code 后生效。重启后插件会在后台把「Lead-自媒体口播剪辑」要用的字体和音效包（约 70 MB）、「Lead-知识讲解动画」要用的字体（约 160 MB，与剪辑共用 IBM Plex）预先下载到 `~/.claude/skill-data/`，不影响正常使用，第一次剪辑时就不用再等下载；以后更新工具包也只补下载有变化的部分。以后获取新版本，可以直接对 Agent 说“更新工具包”（使用「LeaderAI自媒体工具包一键更新」），或手动运行：
 
 ```text
 /plugin marketplace update leaderai
@@ -157,11 +157,11 @@ python -m pip install -r skills/lead-media-edit/requirements.txt
 | Playwright 与 Chromium | 逐帧渲染画面；在影片目录执行 `npm i -D playwright && npx playwright install chromium`，或全局安装 |
 | FFmpeg / ffprobe | 合成视频与音频、抽帧、联系表 |
 | Python 3.10+、numpy、scipy、fontTools | 时间轴、音效合成、混音、质检、字体子集化 |
-| IBM Plex Sans SC、思源宋体 | 字幕与屏上文字；首次使用自动下载，存到 skill 内部 `assets/fonts/`，不进 git |
+| IBM Plex Sans SC、思源宋体 | 字幕与屏上文字；安装工具包后自动在后台下载到 `~/.claude/skill-data/lead-knowledge-animation/fonts/`（约 220 MB，与口播剪辑共用 IBM Plex），不进 git |
 
 ```bash
 python -m pip install -r skills/lead-knowledge-animation/requirements.txt
-python skills/lead-knowledge-animation/scripts/fonts.py --fetch   # 可选：提前下载字体；网络不通时见 assets/fonts/README.md
+python skills/lead-knowledge-animation/scripts/fonts.py --fetch   # 手动安装时可提前下载字体（插件安装后会自动预下载）；网络不通时见 assets/fonts/README.md
 ```
 
 渲染速度与分辨率、帧率、时长和硬件有关：1080p 约 25–45 帧/秒，总帧数 = 时长 × 帧率 × 子帧数，成片通常需要几分钟到几十分钟。

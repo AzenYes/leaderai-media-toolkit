@@ -13,7 +13,8 @@ Inter 体积小，随 skill 分发，留在 assets/fonts/，不在清单里。
   python fetch_fonts.py --install <文件夹或zip>   # 网络不通时：手动下载后按文件名安装
 
 其他脚本通过 ensure(文件名) 取字体：已有就直接用，缺了自动下载，下载失败会列出地址并退出。
-查找顺序：环境变量 LEAD_FONT_DIR → ~/.claude/skill-data/lead-media-edit/fonts/ → <skill>/assets/fonts/。
+查找顺序：环境变量 LEAD_FONT_DIR → ~/.claude/skill-data/lead-media-edit/fonts/
+→ ~/.claude/skill-data/lead-knowledge-animation/fonts/（知识讲解动画下载的 IBM Plex，共用）→ <skill>/assets/fonts/。
 旧版下载在 <skill>/assets/fonts/ 的大字体，首次运行时自动挪到 skill-data。
 """
 import glob, hashlib, json, os, shutil, sys, tempfile, time, urllib.request, zipfile
@@ -21,6 +22,8 @@ import glob, hashlib, json, os, shutil, sys, tempfile, time, urllib.request, zip
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLED_DIR = os.path.normpath(os.path.join(HERE, "..", "assets", "fonts"))  # Inter、许可、清单，随 skill 分发
 FONT_DIR = os.path.join(os.path.expanduser("~"), ".claude", "skill-data", "lead-media-edit", "fonts")  # 下载的大字体
+# 知识讲解动画下载的 IBM Plex（同一版本同一地址），只读共用
+SHARED_DIRS = [os.path.join(os.path.expanduser("~"), ".claude", "skill-data", "lead-knowledge-animation", "fonts")]
 MANIFEST = os.path.join(BUNDLED_DIR, "fonts.json")
 _migrated = False
 
@@ -61,7 +64,7 @@ def manifest():
 
 def locate(name):
     migrate_legacy()
-    for d in [os.environ.get("LEAD_FONT_DIR"), FONT_DIR, BUNDLED_DIR]:
+    for d in [os.environ.get("LEAD_FONT_DIR"), FONT_DIR, *SHARED_DIRS, BUNDLED_DIR]:
         if d:
             p = os.path.join(d, name)
             if os.path.isfile(p) and os.path.getsize(p) > 0:

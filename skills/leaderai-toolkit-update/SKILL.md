@@ -3,7 +3,7 @@ name: leaderai-toolkit-update
 description: LeaderAI自媒体工具包一键更新：把用户已安装的 LeaderAI 自媒体工具包（Lead-自媒体口播文案、Lead-自媒体口播剪辑、Lead-知识讲解动画等）更新到 GitHub 上最新的发布版本（Release）。只做“拉取最新发布版本”这一件事。当用户说“更新工具包”“更新 LeaderAI 工具包”“LeaderAI自媒体工具包一键更新”“拉取最新版本”“工具包有没有新版本”“升级 Lead 系列 skill”时使用。
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   display-name: "LeaderAI自媒体工具包一键更新"
 ---
 
@@ -92,10 +92,10 @@ claude plugin update leaderai-media-toolkit@leaderai
 
 任何一步失败都如实说明失败在哪一步、当前处于什么状态（是否已改动、备份在哪），不要报告“已更新”。
 
-核对通过后，如果本机装了「Lead-自媒体口播剪辑」：
+核对通过后，如果本机装了「Lead-自媒体口播剪辑」或「Lead-知识讲解动画」：
 
-- **插件**：不用做什么。重启 Claude Code 后，插件的 SessionStart hook 会在后台预下载字体和音效包。
-- **Git 克隆 / 手动复制**：运行**已安装**的剪辑 skill 里的 `python <lead-media-edit 目录>/scripts/setup.py --background`，在后台把新版需要的字体和音效包预先下载到 `~/.claude/skill-data/lead-media-edit/`（已就绪时立即返回；音效包有新版时只下载变动的文件）。这是更新完成后的已安装版本，不是下载的压缩包里的脚本。
+- **插件**：不用做什么。重启 Claude Code 后，插件的 SessionStart hook 会在后台预下载两个 skill 的字体和音效包。
+- **Git 克隆 / 手动复制**：运行**已安装**的剪辑 skill 里的 `python <lead-media-edit 目录>/scripts/setup.py --background`，在后台把新版需要的字体和音效包预先下载到 `~/.claude/skill-data/lead-media-edit/`（已就绪时立即返回；音效包有新版时只下载变动的文件）。知识讲解动画同理运行已安装版本的 `python <lead-knowledge-animation 目录>/scripts/fonts.py --background`，字体下载到 `~/.claude/skill-data/lead-knowledge-animation/fonts/`。这些都是更新完成后的已安装版本，不是下载的压缩包里的脚本。
 
 ### 6. 向用户报告
 
@@ -111,6 +111,6 @@ claude plugin update leaderai-media-toolkit@leaderai
 
 - [ ] 版本号来自 GitHub 的实际查询结果，不是凭记忆。
 - [ ] 只更新了已安装的工具包，没有改动其他目录。
-- [ ] 没有运行下载压缩包里的任何脚本（更新完成后只运行已安装剪辑 skill 的 `setup.py` 预下载）。
+- [ ] 没有运行下载压缩包里的任何脚本（更新完成后只运行已安装版本的 `setup.py` / `fonts.py --background` 预下载）。
 - [ ] 更新后重新核对过版本。
 - [ ] 报告里写清了新旧版本、更新内容、是否需要重启。
