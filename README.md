@@ -16,9 +16,9 @@ LeaderAI自媒体工具包是一个面向自媒体创作者的开源 AI Skills �
 | Skill | 目录 | 版本 | 输入 → 交付 |
 | --- | --- | --- | --- |
 | [Lead-自媒体口播文案](skills/lead-media-script/SKILL.md) | `lead-media-script` | 1.2.0 | 一句话想法、选题或素材 → 纯口播 TXT、执行方案 MD（含开头候选、标题封面、录制提示与事实待补项） |
-| [Lead-自媒体口播剪辑](skills/lead-media-edit/SKILL.md) | `lead-media-edit` | 1.4.0 | 已录制口播视频，可附文案 → 粗剪、动态讲解画面、圆环人物画中画、音效、单行字幕、成片及剪辑说明；支持横版与竖版，所需字体和音效包首次使用时自动下载，外部素材优先采用 [free-video-assets](https://github.com/AzenYes/free-video-assets) 推荐来源 |
+| [Lead-自媒体口播剪辑](skills/lead-media-edit/SKILL.md) | `lead-media-edit` | 1.5.0 | 已录制口播视频，可附文案 → 粗剪、动态讲解画面、圆环人物画中画、音效、单行字幕、成片及剪辑说明；支持横版与竖版，所需字体和音效包在安装后自动预下载，外部素材优先采用 [free-video-assets](https://github.com/AzenYes/free-video-assets) 推荐来源 |
 | [Lead-知识讲解动画](skills/lead-knowledge-animation/SKILL.md) | `lead-knowledge-animation` | 1.2.0 | 一个知识选题或一句想法 → 发光线描式讲解动画 MP4（无配音，底部单行字幕即旁白，配音乐与音效）、字幕稿、分镜与出处记录、可再修改的动画工程，并附分平台标题与发布文案、横版与竖版两张 4K 封面 |
-| [LeaderAI自媒体工具包一键更新](skills/leaderai-toolkit-update/SKILL.md) | `leaderai-toolkit-update` | 1.0.0 | 一句“更新工具包” → 检测安装方式（插件 / Git 克隆 / 手动复制），更新到 GitHub 最新发布版本，并报告版本变化与更新内容 |
+| [LeaderAI自媒体工具包一键更新](skills/leaderai-toolkit-update/SKILL.md) | `leaderai-toolkit-update` | 1.1.0 | 一句“更新工具包” → 检测安装方式（插件 / Git 克隆 / 手动复制），更新到 GitHub 最新发布版本，并报告版本变化与更新内容 |
 
 ### 口播文案
 
