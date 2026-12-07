@@ -1,5 +1,5 @@
 {
- "_说明": "大体积字体不随 skill 分发（不进 git）。scripts/fetch_fonts.py 按这里的地址下载到 assets/fonts/；均为 SIL OFL 1.1。Inter 体积很小，随 skill 分发，不在此列。",
+ "_说明": "大体积字体不随 skill 分发（不进 git）。scripts/fetch_fonts.py 按这里的地址下载到 ~/.claude/skill-data/lead-media-edit/fonts/（各 skill 副本共用；安装或更新工具包后由 scripts/setup.py 在后台预先下载）；均为 SIL OFL 1.1。Inter 体积很小，随 skill 分发，不在此列。",
  "families": {
   "Plex": {
    "name": "IBM Plex Sans SC",

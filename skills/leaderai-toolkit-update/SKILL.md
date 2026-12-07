@@ -92,6 +92,11 @@ claude plugin update leaderai-media-toolkit@leaderai
 
 任何一步失败都如实说明失败在哪一步、当前处于什么状态（是否已改动、备份在哪），不要报告“已更新”。
 
+核对通过后，如果本机装了「Lead-自媒体口播剪辑」：
+
+- **插件**：不用做什么。重启 Claude Code 后，插件的 SessionStart hook 会在后台预下载字体和音效包。
+- **Git 克隆 / 手动复制**：运行**已安装**的剪辑 skill 里的 `python <lead-media-edit 目录>/scripts/setup.py --background`，在后台把新版需要的字体和音效包预先下载到 `~/.claude/skill-data/lead-media-edit/`（已就绪时立即返回；音效包有新版时只下载变动的文件）。这是更新完成后的已安装版本，不是下载的压缩包里的脚本。
+
 ### 6. 向用户报告
 
 用中文简短说明：
@@ -106,6 +111,6 @@ claude plugin update leaderai-media-toolkit@leaderai
 
 - [ ] 版本号来自 GitHub 的实际查询结果，不是凭记忆。
 - [ ] 只更新了已安装的工具包，没有改动其他目录。
-- [ ] 没有运行下载内容里的任何脚本。
+- [ ] 没有运行下载压缩包里的任何脚本（更新完成后只运行已安装剪辑 skill 的 `setup.py` 预下载）。
 - [ ] 更新后重新核对过版本。
 - [ ] 报告里写清了新旧版本、更新内容、是否需要重启。

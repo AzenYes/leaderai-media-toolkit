@@ -1,0 +1,18 @@
+{
+  "description": "工具包安装或更新后，在后台把「Lead-自媒体口播剪辑」要用的大字体和音效包预先下载到 ~/.claude/skill-data/lead-media-edit/；已就绪时立即退出，不输出任何内容。",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/lead-media-edit/scripts/setup.py\" --background --quiet 2>/dev/null || python \"${CLAUDE_PLUGIN_ROOT}/skills/lead-media-edit/scripts/setup.py\" --background --quiet 2>/dev/null || true",
+            "async": true,
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
