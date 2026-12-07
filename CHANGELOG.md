@@ -2,6 +2,21 @@
 
 工具包按 Git 标签和 GitHub Release 发布；各 skill 的版本分别记录在其 `SKILL.md` 的 `metadata.version` 中。仅修改工具包文档时，不必同步提升所有 skill 的版本。
 
+## v1.7.4 — 2026-12-07
+
+「Lead-自媒体口播剪辑」**1.4.0**：音效包升级到 [AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 重构后的版本（`46fb341`），改为开工时后台自动下载。「Lead-自媒体口播文案」**1.2.0**、「Lead-知识讲解动画」**1.2.0**、「LeaderAI自媒体工具包一键更新」**1.0.0** 无变化。
+
+- 音效包固定到 `46fb341`：按用途分 14 个目录，344 条全部 CC0 1.0（可商用、可二次分发、免署名），体积从约 114MB 降到约 28MB。音效包仍不随工具包分发，保持仓库轻量。
+- `sfx_pack.py ensure --background`：开工检查时调用，音效包未安装或版本过旧就起一个脱离终端的后台进程下载，命令立即返回，不阻塞粗剪；`status` 查看进度。`pick-defaults` / `pick --pack` 遇到下载未完成会等待，未开始则前台补下载；下载失败时只用映射表里的在线候选。已安装旧版的用户会自动更新到新版。
+- 安装校验改用音效包的 `manifest.json`（逐条核对文件齐全）；作者、许可、来源也改从 manifest 读取，不再解析 README。
+- 个人偏好：读取音效包内 `口播偏好筛选.html` 导出的 `口播音效个人偏好.md`，`prefs import` 存到 `~/.claude/skill-data/lead-media-edit/`。选取顺序为偏好默认 → 偏好备选 → `sfx-map.json` → manifest 同场景条目，偏好里的淘汰项永远不用；来自偏好的音效不再标“需人耳确认”。偏好里的 `role_gain` 口径不同，不直接用于混音。
+- 变体轮换：cue 里写 `whoosh_in.2`、`whoosh_in.3` 等，自动取同场景的下一条素材，避免整条视频重复同一个声音。新增 `list <场景名>` 列出某场景的全部素材。
+- `assets/sfx-map.json` 按新目录重写，17 个音效名默认全部来自本地包，在线 Openverse 素材只在音效包不可用时兜底。
+- `references/免费素材来源.md` 重新同步到上游 `README.md`（`46fb341`），音效段的本地合集说明改写为本 skill 的用法；`broll动效设计.md` §6、`SKILL.md` 同步更新；`.gitignore` 忽略下载日志与锁文件 `assets/.sfx-pack-download.*`。
+- 插件清单与市场清单版本升至 1.7.4。
+
+验证：在本机安装版上实测 `ensure --background`（0.2 秒返回，宿主命令结束后后台进程继续下载，344 条与 manifest 逐条核对通过，锁文件自动清理）、下载途中启动的 `pick-defaults` 等待后完成、17 个默认音效全部从本地包生成、偏好的默认/备选/淘汰与变体轮换均按预期。默认音效尚未人耳试听。
+
 ## v1.7.3 — 2026-12-03
 
 「Lead-自媒体口播剪辑」**1.3.0**：音效统一改用现成素材，并接入 [AzenYes/free-video-assets](https://github.com/AzenYes/free-video-assets) 的素材推荐。「Lead-自媒体口播文案」**1.2.0**、「Lead-知识讲解动画」**1.2.0**、「LeaderAI自媒体工具包一键更新」**1.0.0** 无变化。
