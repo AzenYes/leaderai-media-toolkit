@@ -1,3 +1,3 @@
 interface:
   display_name: "LeaderAI自媒体工具包一键更新"
-  short_description: "一键把已安装的 LeaderAI 自媒体工具包更新到 GitHub 上最新的发布版本"
+  short_description: "逐个比对已安装的 LeaderAI 自媒体工具包 skill，只把有新版的（或指定的）更新到 GitHub 最新发布版本"
