@@ -8,6 +8,8 @@
 > **[LeaderAI 立得 AI](https://www.leaderai.top/)｜一站式 AI 工具聚合平台**
 >
 > 写口播稿、做封面、补视频镜头，在一个平台就能使用大语言模型（LLM）、图像生成和视频生成工具。部分模型通过优惠渠道**低至官方原价的 1 折**。[查看模型与优惠 →](https://www.leaderai.top/)
+>
+> [![访问 LeaderAI 立得设计应用网，查看智能生图、精模渲染和漫游视频等工具](assets/leaderai-home.webp)](https://www.leaderai.top/)
 
 LeaderAI自媒体工具包是一个面向自媒体创作者的开源 AI Skills 集合。每个 skill 包含明确的任务流程、交付标准，以及完成任务所需的参考资料、脚本或模板。你可以只安装需要的一个，也可以组合使用。
 
